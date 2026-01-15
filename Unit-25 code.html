@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>REPAIR CENTRAL v2026 | Enterprise System</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root {
+            --primary: #1e3c72;
+            --primary-dark: #122a52;
+            --secondary: #2a5298;
+            --accent: #00e6ff;
+            --light-bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #2d3436;
+            --text-muted: #636e72;
+            --success: #00b894;
+            --danger: #d63031;
+            --warning: #f1c40f;
+            --sidebar-width: 280px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background: var(--light-bg); color: var(--text-main); overflow-x: hidden; }
+
+        header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 15px 5%; background: white; box-shadow: 0 2px 15px rgba(0,0,0,0.08);
+            position: sticky; top: 0; z-index: 1000;
+        }
+        .logo { font-size: 1.6rem; font-weight: 800; color: var(--primary); cursor: pointer; }
+        .nav-links { display: flex; gap: 20px; align-items: center; }
+        .nav-links a { text-decoration: none; color: var(--text-main); font-weight: 500; cursor: pointer; }
+
+        section { display: none; min-height: calc(100vh - 70px); }
+        section.active { display: block; }
+
+        /* Auth Styles */
+        .hero-auth {
+            display: grid; grid-template-columns: 1fr 450px; gap: 40px;
+            padding: 60px 10%; align-items: center;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        }
+        .auth-card { background: white; padding: 40px; border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); }
+        input, select, textarea, button { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 8px; }
+        button { background: var(--primary); color: white; border: none; font-weight: 600; cursor: pointer; transition: 0.3s; }
+        button:hover { background: var(--primary-dark); opacity: 0.9; }
+        button.secondary { background: #636e72; }
+
+        /* Dashboard Styles */
+        .db-wrapper { display: flex; height: calc(100vh - 70px); }
+        .sidebar { width: var(--sidebar-width); background: var(--primary-dark); color: white; padding: 20px 0; overflow-y: auto; }
+        .sidebar-item {
+            padding: 15px 25px; cursor: pointer; display: flex; align-items: center; gap: 12px;
+            transition: 0.3s; border-left: 4px solid transparent; opacity: 0.8;
+        }
+        .sidebar-item:hover, .sidebar-item.active { background: rgba(255,255,255,0.1); opacity: 1; border-left-color: var(--accent); color: var(--accent); }
+        
+        .main-content { flex: 1; padding: 30px; overflow-y: auto; background: #f0f2f5; }
+        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        
+        /* Table Styles */
+        table { width: 100%; border-collapse: collapse; background: white; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; font-size: 0.9rem; }
+        th { background: #f8f9fa; color: var(--text-muted); }
+
+        /* Badge Styles */
+        .badge { padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+        .badge-new { background: #fff3cd; color: #856404; }
+        .badge-success { background: #d4edda; color: #155724; }
+        .badge-urgent { background: #f8d7da; color: #721c24; }
+
+        /* Chat & Notifications */
+        .chat-box { height: 300px; overflow-y: auto; border: 1px solid #eee; padding: 15px; background: #fafafa; border-radius: 8px; }
+        .msg { margin-bottom: 10px; padding: 10px; border-radius: 8px; max-width: 80%; }
+        .msg.sent { background: var(--primary); color: white; margin-left: auto; }
+        .msg.received { background: #e9ecef; }
+
+        .profile-img-container { text-align: center; margin-bottom: 20px; }
+        .profile-img-preview { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: 4px solid var(--accent); }
+
+        footer { background: #1a1a2e; color: #a0aec0; padding: 40px 10%; text-align: center; }
+    /* Баруун талын сошиал холбоос */
+.social-sidebar {
+    position: fixed;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    z-index: 9999;
+}
+
+.social-sidebar a {
+    width: 45px;
+    height: 45px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    text-decoration: none;
+    font-size: 20px;
+    transition: 0.3s;
+    border-radius: 5px 0 0 5px;
+    margin-bottom: 5px;
+}
+
+.social-sidebar .fb { background: #3b5998; }
+.social-sidebar .ig { background: #e4405f; }
+
+.social-sidebar a:hover {
+    width: 55px; /* Хулгана очиход сунаж харагдана */
+    padding-right: 10px;
+}
+
+/* Шинэчлэгдсэн хөл хэсэг */
+.footer-content {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 30px;
+    text-align: left;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding-bottom: 20px;
+}
+
+.footer-bottom {
+    border-top: 1px solid rgba(255,255,255,0.1);
+    padding-top: 20px;
+    font-size: 0.9rem;
+}
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo" onclick="location.reload()"><i class="fas fa-microchip"></i> REPAIR CENTRAL</div>
+    <nav class="nav-links">
+        <a onclick="showSection('home')">Нүүр</a>
+        <a onclick="showSupport()">Тусламж</a>
+        <a onclick="showFAQ()">FAQ</a>
+        <a onclick="showTips()">Зөвлөгөө</a>
+        <button id="logout-btn" onclick="logout()" style="display:none; width:auto; padding: 5px 15px;">Гарах</button>
+    </nav>
+</header>
+
+<section id="home" class="active">
+    <div class="hero-auth">
+        <div class="hero-text">
+            <h1>Мэргэжлийн <br><span style="color: var(--secondary)">Техник Засвар</span></h1>
+            <p>2026 оны Enterprise түвшний нэгдсэн системд тавтай морилно уу.</p>
+            <div class="card" style="margin-top: 30px; border-left: 5px solid var(--accent);">
+                <h4><i class="fas fa-lightbulb" style="color: var(--warning)"></i> Өдрийн зөвлөгөө</h4>
+                <p id="daily-tip">Мэдээллээ тогтмол Cloud-д хадгалж хэвшээрэй.</p>
+            </div>
+        </div>
+
+        <div id="auth-box" class="auth-card">
+            <div id="login-form">
+                <h2 style="margin-bottom: 20px;">Нэвтрэх</h2>
+                <input type="text" id="username" placeholder="Хэрэглэгчийн нэр">
+                <input type="password" id="password" placeholder="Нууц үг">
+                <button onclick="handleLogin()">Системд нэвтрэх</button>
+                <div style="margin-top:15px; font-size: 0.9rem; text-align: center; display: flex; flex-direction: column; gap: 8px;">
+                    <a href="#" onclick="showForgotPassword()" style="color:var(--danger)">Нууц үг мартсан уу?</a>
+                    <span>Шинэ хэрэглэгч үү? <a href="#" onclick="showRegister()" style="color:var(--secondary)">Бүртгүүлэх</a></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+<div class="social-sidebar">
+    <a href="https://facebook.com" target="_blank" class="fb"><i class="fab fa-facebook-f"></i></a>
+    <a href="https://instagram.com" target="_blank" class="ig"><i class="fab fa-instagram"></i></a>
+</div>
+<section id="dashboard">
+    <div class="db-wrapper">
+        <div class="sidebar" id="sidebar-menu"></div>
+        <div class="main-content" id="main-display"></div>
+    </div>
+</section>
+
+<footer>
+    <div class="footer-content">
+        <div>
+            <h3 style="color: var(--accent); margin-bottom: 15px;">REPAIR CENTRAL</h3>
+            <p>Бид таны техник хэрэгслийн найдвартай ажиллагааг 2026 онд ч хариуцсаар байх болно.</p>
+        </div>
+        <div>
+            <h4 style="margin-bottom: 15px;">Холбоо барих</h4>
+            <p><i class="fas fa-phone"></i> Утас: +976 7700-1234</p>
+            <p><i class="fas fa-envelope"></i> Имейл: support@repair.mn</p>
+            <p><i class="fas fa-map-marker-alt"></i> Хаяг: Сүхбаатар дүүрэг, 1-р хороо, Улаанбаатар хот</p>
+        </div>
+    </div>
+    <div class="footer-bottom">
+        <p>&copy; Copyright 2026 Repair Central Enterprise System. Бүх эрх хуулиар хамгаалагдсан.</p>
+    </div>
+</footer>
+<script>
+    // --- DATA STRUCTURES ---
+    let users = JSON.parse(localStorage.getItem('repair_users')) || [
+        { id: 'U001', username: 'admin', password: '123', role: 'admin', name: 'Систем Админ', email: 'admin@repair.mn', security_q: 'test', security_a: 'test' },
+        { id: 'U002', username: 'emp01', password: '123', role: 'employee', name: 'Ажилтан Болд', email: 'bold@repair.mn', security_q: 'test', security_a: 'test' }
+    ];
+
+    let requests = JSON.parse(localStorage.getItem('repair_requests')) || [
+        { id: 'REQ001', userId: 'U003', userName: 'Бат', type: 'Hardware', title: 'Дэлгэц солих', status: 'Шинэ', urgent: true, location: 'ХУД', date: '2026-01-10', endDate: '2026-01-12', details: 'Lcd хагарсан' },
+        { id: 'REQ002', userId: 'U003', userName: 'Бат', type: 'Software', title: 'OS Суулгах', status: 'Засварлагдсан', urgent: false, location: 'СБД', date: '2026-01-11', endDate: '2026-01-11', details: 'Windows 11' }
+    ];
+
+    let inventory = JSON.parse(localStorage.getItem('repair_inventory')) || [
+        { id: 'INV001', name: 'SSD 512GB', qty: 15, price: 120000 },
+        { id: 'INV002', name: 'RAM 8GB DDR4', qty: 24, price: 85000 }
+    ];
+
+    let feedback = [
+        { user: 'Бат', stars: 5, comment: 'Маш хурдан засаж өглөө', month: 'January' },
+        { user: 'Тэнгэр ХХК', stars: 4, comment: 'Сайн үйлчилгээ', month: 'January' }
+    ];
+
+    let currentUser = null;
+
+    // --- AUTH FUNCTIONS ---
+    function handleLogin() {
+        const u = document.getElementById('username').value;
+        const p = document.getElementById('password').value;
+
+        // Find user by username only (Smart Login)
+        const user = users.find(x => x.username === u && x.password === p);
+        if(user) {
+            currentUser = user;
+            document.getElementById('logout-btn').style.display = 'block';
+            showSection('dashboard');
+            renderSidebar();
+            loadDefaultContent();
+        } else {
+            Swal.fire('Алдаа', 'Нэвтрэх нэр эсвэл нууц үг буруу байна', 'error');
+        }
+    }
+
+    function showForgotPassword() {
+        const authBox = document.getElementById('login-form');
+        authBox.innerHTML = `
+            <h2 style="margin-bottom: 20px;">Нууц үг сэргээх</h2>
+            <input type="text" id="forgot-username" placeholder="Хэрэглэгчийн нэрээ оруул">
+            <button onclick="checkUserForForgot()">Дараах</button>
+            <p style="margin-top:10px; text-align:center"><a href="#" onclick="location.reload()">Буцах</a></p>
+        `;
+    }
+
+    function checkUserForForgot() {
+        const u = document.getElementById('forgot-username').value;
+        const user = users.find(x => x.username === u);
+        
+        if(user) {
+            const authBox = document.getElementById('login-form');
+            authBox.innerHTML = `
+                <h2 style="margin-bottom: 20px;">Асуултанд хариулна уу</h2>
+                <p style="margin-bottom: 10px; font-weight: bold; color: var(--primary)">${user.security_q}</p>
+                <input type="text" id="security-answer" placeholder="Таны хариулт">
+                <input type="password" id="new-password" placeholder="Шинэ нууц үг">
+                <button onclick="resetPassword('${user.username}')">Нууц үг шинэчлэх</button>
+            `;
+        } else {
+            Swal.fire('Алдаа', 'Ийм хэрэглэгч бүртгэлгүй байна', 'error');
+        }
+    }
+
+    function resetPassword(username) {
+        const ans = document.getElementById('security-answer').value;
+        const newP = document.getElementById('new-password').value;
+        const userIdx = users.findIndex(x => x.username === username);
+
+        if(users[userIdx].security_a === ans) {
+            users[userIdx].password = newP;
+            localStorage.setItem('repair_users', JSON.stringify(users));
+            Swal.fire('Амжилттай', 'Нууц үг шинэчлэгдлээ', 'success').then(() => location.reload());
+        } else {
+            Swal.fire('Алдаа', 'Хариулт буруу байна', 'error');
+        }
+    }
+
+    function logout() { location.reload(); }
+
+    function showSection(id) {
+        document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    // --- SIDEBAR RENDERING ---
+    function renderSidebar() {
+        const menu = document.getElementById('sidebar-menu');
+        let html = '';
+        const role = currentUser.role;
+
+        if(role === 'admin' || role === 'employee') {
+            html += `
+                <div class="sidebar-item" onclick="loadRequestsView()"><i class="fas fa-list"></i> Хүсэлтүүд</div>
+                <div class="sidebar-item" onclick="loadFeedbackView()"><i class="fas fa-star"></i> Сэтгэгдэл & График</div>
+                <div class="sidebar-item" onclick="loadInventoryView()"><i class="fas fa-warehouse"></i> Агуулах</div>
+                <div class="sidebar-item" onclick="loadRequestRegistration()"><i class="fas fa-pen-to-square"></i> Хүсэлт бүртгэх</div>
+                <div class="sidebar-item" onclick="loadUserManagement()"><i class="fas fa-users-cog"></i> Хэрэглэгчид</div>
+                <div class="sidebar-item" onclick="loadWorkInfo()"><i class="fas fa-briefcase"></i> Ажлын мэдээлэл</div>
+                <div class="sidebar-item" onclick="loadReports()"><i class="fas fa-file-chart-line"></i> Тайлангууд</div>
+                <div class="sidebar-item" onclick="loadLocationAnalysis()"><i class="fas fa-map-location-dot"></i> Байршил анализ</div>
+                <div class="sidebar-item" onclick="loadAppointments()"><i class="fas fa-calendar-alt"></i> Цаг захиалга</div>
+            `;
+        } else {
+            html += `
+                <div class="sidebar-item" onclick="loadUserNewRequest()"><i class="fas fa-plus"></i> Захиалга өгөх</div>
+                <div class="sidebar-item" onclick="loadUserMyRequests()"><i class="fas fa-history"></i> Миний хүсэлтүүд</div>
+                <div class="sidebar-item" onclick="loadUserNotifications()"><i class="fas fa-bell"></i> Мэдэгдэл</div>
+                <div class="sidebar-item" onclick="loadUserChat()"><i class="fas fa-comments"></i> Санал гомдол</div>
+                <div class="sidebar-item" onclick="loadUserProfile()"><i class="fas fa-user-circle"></i> Миний профайл</div>
+                <div class="sidebar-item" onclick="loadUserAppointment()"><i class="fas fa-clock"></i> Цаг захиалах</div>
+            `;
+        }
+        menu.innerHTML = html;
+    }
+
+    function loadDefaultContent() {
+        if(currentUser.role === 'admin' || currentUser.role === 'employee') loadRequestsView();
+        else loadUserNewRequest();
+    }
+
+    // --- ADMIN / EMPLOYEE VIEWS ---
+    function loadRequestsView() {
+        const display = document.getElementById('main-display');
+        display.innerHTML = `
+            <h2>Хэрэглэгчийн хүсэлтүүд</h2>
+            <div class="card">
+                <div style="margin-bottom:15px; display:flex; gap:10px;">
+                    <input type="text" placeholder="Хайх..." style="width:200px; margin:0">
+                    <select style="width:150px; margin:0"><option>Шинэ</option><option>Засварлагдаж буй</option></select>
+                </div>
+                <table>
+                    <thead>
+                        <tr><th>ID</th><th>Хэрэглэгч</th><th>Төрөл</th><th>Төлөв</th><th>Байршил</th><th>Үйлдэл</th></tr>
+                    </thead>
+                    <tbody>
+                        ${requests.map(req => `
+                            <tr>
+                                <td>${req.id}</td>
+                                <td>${req.userName}</td>
+                                <td>${req.type}</td>
+                                <td><span class="badge ${req.status==='Шинэ'?'badge-new':'badge-success'}">${req.status}</span></td>
+                                <td>${req.location}</td>
+                                <td>
+                                    <button style="width:auto; padding:5px 10px;" onclick="respondRequest('${req.id}')">Хариу</button>
+                                    <button style="width:auto; padding:5px 10px; background:var(--success)" onclick="addToWork('${req.id}')">Ажилд нэмэх</button>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+    }
+
+    function loadFeedbackView() {
+        const display = document.getElementById('main-display');
+        display.innerHTML = `
+            <h2>Сэтгэгдэл & Аналитик</h2>
+            <div class="stat-grid" style="display:grid; grid-template-columns: 1fr 1fr; gap:20px;">
+                <div class="card"><canvas id="growthChart"></canvas></div>
+                <div class="card"><canvas id="starChart"></canvas></div>
+            </div>
+            <div class="card">
+                <h3>Сүүлийн сэтгэгдлүүд</h3>
+                ${feedback.map(f => `<p><b>${f.user}:</b> ${f.comment} (${f.stars}★)</p>`).join('<hr>')}
+            </div>
+        `;
+        renderCharts();
+    }
+
+    function renderCharts() {
+        new Chart(document.getElementById('growthChart'), {
+            type: 'line',
+            data: { labels: ['Nov', 'Dec', 'Jan'], datasets: [{ label: 'Өсөлт (Сар бүрээр)', data: [12, 19, 30], borderColor: '#1e3c72' }] }
+        });
+        new Chart(document.getElementById('starChart'), {
+            type: 'bar',
+            data: { labels: ['1★', '2★', '3★', '4★', '5★'], datasets: [{ label: 'Сэтгэл ханамж', data: [0, 1, 5, 12, 25], backgroundColor: '#f1c40f' }] }
+        });
+    }
+
+    function loadInventoryView() {
+        const isAdmin = currentUser.role === 'admin';
+        const display = document.getElementById('main-display');
+        display.innerHTML = `
+            <h2>Сэлбэгийн агуулах</h2>
+            <div class="card">
+                ${isAdmin ? '<button style="width:auto" onclick="addInventoryItem()">+ Сэлбэг нэмэх</button>' : ''}
+                <table>
+                    <thead><tr><th>Нэр</th><th>Тоо ширхэг</th><th>Үнэ</th>${isAdmin ? '<th>Үйлдэл</th>' : ''}</tr></thead>
+                    <tbody>
+                        ${inventory.map(item => `
+                            <tr>
+                                <td>${item.name}</td>
+                                <td>${item.qty}</td>
+                                <td>${item.price}₮</td>
+                                ${isAdmin ? `<td><button onclick="editInv('${item.id}')">Засах</button></td>` : ''}
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+    }
+
+    function loadRequestRegistration() {
+        const display = document.getElementById('main-display');
+        display.innerHTML = `
+            <h2>Хэрэглэгчийн хүсэлт бүртгэх</h2>
+            <div class="card" style="max-width:800px">
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:15px;">
+                    <div>
+                        <label>Хэрэглэгчийн төрөл</label>
+                        <select><option>Хувь хүн</option><option>Байгууллага</option></select>
+                        <input type="text" placeholder="Байршил (Очих, Салбар, Шуудан)">
+                        <select><option>Шинэ</option><option>Хуучин</option></select>
+                        <select><option>Hardware</option><option>Software</option></select>
+                        <input type="text" placeholder="Гүйцэтгэх ажлын нэр">
+                    </div>
+                    <div>
+                        <textarea placeholder="Дэлгэрэнгүй тайлбар" rows="4"></textarea>
+                        <input type="date" title="Эхлэх огноо">
+                        <input type="date" title="Дуусах хугацаа">
+                        <input type="text" placeholder="Хэрэглэгчийн ID">
+                    </div>
+                </div>
+                <button onclick="Swal.fire('Бүртгэгдлээ','Мэдэгдэл илгээгдсэн','success')">Бүртгэх & Мэдэгдэл илгээх</button>
+            </div>
+        `;
+    }
+
+    function loadUserManagement() {
+        const display = document.getElementById('main-display');
+        display.innerHTML = `
+            <h2>Хэрэглэгчийн удирдлага</h2>
+            <div class="card">
+                <div style="margin-bottom:15px; display:flex; gap:10px;">
+                    <button style="width:auto" onclick="addUser()">+ Хэрэглэгч нэмэх</button>
+                    <select style="width:150px; margin:0"><option>Нэрээр (A-Z)</option><option>Шинэ хэрэглэгчид</option></select>
+                </div>
+                <table>
+                    <thead><tr><th>ID</th><th>Нэр</th><th>Эрх</th><th>И-мэйл</th><th>Үйлдэл</th></tr></thead>
+                    <tbody>
+                        ${users.map(u => `
+                            <tr>
+                                <td>${u.id}</td>
+                                <td>${u.name}</td>
+                                <td>${u.role}</td>
+                                <td>${u.email}</td>
+                                <td><button class="secondary" onclick="deleteUser('${u.id}')">Устгах</button></td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+    }
+
+    function loadReports() {
+        const display = document.getElementById('main-display');
+        display.innerHTML = `
+            <h2>Тайлангууд</h2>
+            <div class="stat-grid" style="display:grid; grid-template-columns: repeat(3, 1fr); gap:15px;">
+                <div class="card"><h3>Түгээмэл хүсэлт</h3><p>Software Update (45%)</p></div>
+                <div class="card"><h3>Олон давтамжтай</h3><p>Дэлгэц солих (12 удаа)</p></div>
+                <div class="card"><h3>Цөөн давтамжтай</h3><p>Эх хавтан засвар (2 удаа)</p></div>
+            </div>
+        `;
+    }
+
+    function loadLocationAnalysis() {
+        const display = document.getElementById('main-display');
+        display.innerHTML = `
+            <h2>Байршлын дүн шинжилгээ</h2>
+            <div class="card" style="text-align:center">
+                <p>Хүсэлтүүдийг байршлаар харах (Map View)</p>
+                <img src="https://via.placeholder.com/600x300?text=Map+Analysis+of+Requests" style="width:100%; border-radius:8px; margin-top:15px;">
+                <div style="margin-top:15px; text-align:left">
+                    <p>• ХУД: 15 хүсэлт</p>
+                    <p>• СБД: 8 хүсэлт</p>
+                </div>
+            </div>
+        `;
+    }
+
+    function loadWorkInfo() {
+        document.getElementById('main-display').innerHTML = `<h2>Ажлын мэдээлэл</h2><div class="card"><p>Одоогоор идэвхтэй 5 ажил байна.</p></div>`;
+    }
+
+    function loadAppointments() {
+        document.getElementById('main-display').innerHTML = `<h2>Цаг захиалгууд</h2><div class="card"><p>Маргааш 3 цаг захиалгатай.</p></div>`;
+    }
+
+    // --- USER VIEWS ---
+    function loadUserNewRequest() {
+        const display = document.getElementById('main-display');
+        display.innerHTML = `
+            <h2>Захиалга өгөх</h2>
+            <div class="card" style="max-width:600px">
+                <input type="text" id="req-title" placeholder="Ажлын нэр">
+                <input type="text" id="req-loc" placeholder="Таны байршил">
+                <select id="req-urgent"><option value="false">Яаралтай бус</option><option value="true">Яаралтай</option></select>
+                <select id="req-type"><option>Hardware</option><option>Software</option></select>
+                <textarea id="req-desc" placeholder="Дэлгэрэнгүй тайлбар" rows="4"></textarea>
+                <div style="display:flex; gap:10px">
+                    <input type="date" id="req-start" title="Эхлэх хүсэж буй огноо">
+                    <input type="date" id="req-end" title="Дуусгах хугацаа">
+                </div>
+                <button onclick="submitUserRequest()">Хүсэлт илгээх</button>
+            </div>
+        `;
+    }
+
+    function loadUserMyRequests() {
+        const display = document.getElementById('main-display');
+        display.innerHTML = `
+            <h2>Миний хүсэлтүүд</h2>
+            <div class="card">
+                <table>
+                    <thead><tr><th>ID</th><th>Ажил</th><th>Төлөв</th><th>Үйлдэл</th></tr></thead>
+                    <tbody>
+                        ${requests.filter(r => r.userId === currentUser.id).map(r => `
+                            <tr>
+                                <td>${r.id}</td>
+                                <td>${r.title}</td>
+                                <td>${r.status}</td>
+                                <td>
+                                    <button class="secondary" onclick="cancelReq('${r.id}')">Цуцлах</button>
+                                    <button style="background:var(--warning)" onclick="pauseReq('${r.id}')">Түр зогсоох</button>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+    }
+
+    function loadUserNotifications() {
+        const display = document.getElementById('main-display');
+        display.innerHTML = `
+            <h2>Мэдэгдэл</h2>
+            <div class="card">
+                <div style="padding:15px; border-left:4px solid var(--success); background:#f0fff0; margin-bottom:10px;">
+                    <p><b>Ажил дууссан:</b> REQ002 дугаартай ажил амжилттай дууслаа. Та ажлыг үнэлнэ үү.</p>
+                    <div style="margin-top:10px; color: gold;">
+                        <i class="fas fa-star" onclick="rate(1)"></i><i class="fas fa-star" onclick="rate(2)"></i>
+                        <i class="fas fa-star" onclick="rate(3)"></i><i class="fas fa-star" onclick="rate(4)"></i>
+                        <i class="fas fa-star" onclick="rate(5)"></i>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function loadUserProfile() {
+        const display = document.getElementById('main-display');
+        const isOrg = currentUser.role === 'organization';
+        display.innerHTML = `
+            <h2>Миний профайл</h2>
+            <div class="card" style="max-width:500px">
+                <div class="profile-img-container">
+                    <img src="https://via.placeholder.com/150" class="profile-img-preview">
+                    <input type="file" style="margin-top:10px">
+                </div>
+                <input type="text" value="${currentUser.name}" placeholder="Нэр">
+                <input type="email" value="${currentUser.email}" placeholder="И-мэйл">
+                <input type="text" placeholder="Утасны дугаар">
+                <input type="text" placeholder="Хаяг">
+                ${isOrg ? `
+                    <input type="text" placeholder="РД / Регистрийн дугаар">
+                    <input type="text" placeholder="Факс">
+                ` : `
+                    <select><option>Эрэгтэй</option><option>Эмэгтэй</option></select>
+                `}
+                <button onclick="Swal.fire('Хадгалагдлаа','Мэдээлэл шинэчлэгдсэн','success')">Мэдээлэл шинэчлэх</button>
+            </div>
+        `;
+    }
+
+    function loadUserAppointment() {
+        const display = document.getElementById('main-display');
+        display.innerHTML = `
+            <h2>Засвар дуудлагын цаг захиалах</h2>
+            <div class="card" style="max-width:500px">
+                <label>Шалтгаан</label>
+                <textarea rows="3" placeholder="Ямар шалтгаанаар цаг захиалах..."></textarea>
+                <input type="datetime-local">
+                <button onclick="Swal.fire('Амжилттай','Цаг захиалга бүртгэгдлээ','success')">Цаг захиалах</button>
+            </div>
+        `;
+    }
+
+    function loadUserChat() {
+        const display = document.getElementById('main-display');
+        display.innerHTML = `
+            <h2>Админтай чатлах / Санал гомдол</h2>
+            <div class="card">
+                <div class="chat-box" id="chat-messages">
+                    <div class="msg received">Сайн байна уу? Танд юугаар туслах вэ?</div>
+                </div>
+                <div style="display:flex; gap:10px; margin-top:10px;">
+                    <input type="text" id="chat-input" placeholder="Мессеж бичих..." style="margin:0">
+                    <button style="width:100px; margin:0" onclick="sendMessage()">Илгээх</button>
+                </div>
+            </div>
+        `;
+    }
+
+    // --- HELPER JS ---
+    function sendMessage() {
+        const msg = document.getElementById('chat-input').value;
+        if(!msg) return;
+        const box = document.getElementById('chat-messages');
+        box.innerHTML += `<div class="msg sent">${msg}</div>`;
+        document.getElementById('chat-input').value = '';
+    }
+
+    function submitUserRequest() {
+        const newReq = {
+            id: 'REQ' + Math.floor(Math.random()*1000),
+            userId: currentUser.id,
+            userName: currentUser.name,
+            title: document.getElementById('req-title').value,
+            status: 'Шинэ',
+            location: document.getElementById('req-loc').value
+        };
+        requests.push(newReq);
+        localStorage.setItem('repair_requests', JSON.stringify(requests));
+        Swal.fire('Амжилттай', 'Таны хүсэлт илгээгдлээ', 'success');
+        loadUserMyRequests();
+    }
+
+    function respondRequest(id) {
+        Swal.fire({
+            title: 'Хариу илгээх',
+            input: 'textarea',
+            inputPlaceholder: 'Мэдэгдэл энд бичнэ үү...',
+            showCancelButton: true
+        }).then(res => {
+            if(res.isConfirmed) Swal.fire('Илгээгдлээ','Хэрэглэгчид мэдэгдэл очсон','success');
+        });
+    }
+
+    function showTips() {
+        Swal.fire({
+            title: 'Техник ашиглалтын зөвлөгөө',
+            html: `
+                <div style="text-align: left; font-size: 0.95rem;">
+                    <p><b>1. Програм хангамж:</b> Систем болон антивирус програмаа тогтмол шинэчилж байх.</p>
+                    <p><b>2. Тоосжилт:</b> Суурин болон зөөврийн компьютерыг 6-12 сар тутамд мэргэжлийн төвд цэвэрлүүлж, дулаан дамжуулагч пастыг солиулах.</p>
+                    <p><b>3. Батарей:</b> Цэнэглэгчийг байнга залгаатай байлгахгүй байх, 20-80% хооронд барих нь батарейн насыг уртасгана.</p>
+                    <p><b>4. Шингэн зүйл:</b> Төхөөрөмжийнхөө ойр орчимд ус, ундаа тавихаас зайлсхийх.</p>
+                </div>
+            `,
+            icon: 'info', confirmButtonText: 'Баярлалаа'
+        });
+    }
+
+    function showFAQ() {
+        Swal.fire({
+            title: 'FAQ - Түгээмэл асуулт хариулт',
+            html: `
+                <div style="text-align: left;">
+                    <details style="margin-bottom: 10px; border-bottom: 1px solid #eee; padding-bottom: 5px;">
+                        <summary style="font-weight: 600; cursor: pointer;">Оношилгоо төлбөртэй юу?</summary>
+                        <p style="padding: 5px; color: #666;">- Засвар хийлгэсэн тохиолдолд оношилгоо үнэгүй. Зөвхөн оношлуулаад буцаах бол 10,000₮.</p>
+                    </details>
+                    <details style="margin-bottom: 10px; border-bottom: 1px solid #eee; padding-bottom: 5px;">
+                        <summary style="font-weight: 600; cursor: pointer;">Засварын хугацаа хэр удаан бэ?</summary>
+                        <p style="padding: 5px; color: #666;">- Энгийн гэмтэл 1-2 цаг, эх хавтангийн засвар 1-3 ажлын өдөр болдог.</p>
+                    </details>
+                </div>
+            `,
+            icon: 'question'
+        });
+    }
+
+    function showSupport() {
+        Swal.fire({
+            title: 'Тусламж хэрэгтэй юу?',
+            html: `
+                <div style="font-size: 1rem; line-height: 2;">
+                    <p><i class="fas fa-phone-alt" style="color: green"></i> <b>Утас:</b> 7700-1234</p>
+                    <p><i class="fas fa-envelope" style="color: #d44638"></i> <b>И-мэйл:</b> support@repair.mn</p>
+                </div>
+            `,
+            icon: 'info', showCloseButton: true, confirmButtonText: 'Хаах'
+        });
+    }
+
+    function showRegister() {
+        document.getElementById('login-form').innerHTML = `
+            <h2 style="margin-bottom: 20px;">Бүртгүүлэх</h2>
+            <select id="reg-role">
+                <option value="individual">Хувь хүн</option>
+                <option value="organization">Байгууллага</option>
+            </select>
+            <input type="text" id="reg-name" placeholder="Бүтэн нэр">
+            <input type="text" id="reg-user" placeholder="Нэвтрэх нэр">
+            <input type="password" id="reg-pass" placeholder="Нууц үг">
+            <hr style="margin: 10px 0;">
+            <p style="font-size: 0.8rem; color: var(--text-muted);">Нууц үг сэргээх асуулт тохируулах:</p>
+            <input type="text" id="reg-q" placeholder="Асуулт (Жишээ: Миний нохойн нэр?)">
+            <input type="text" id="reg-a" placeholder="Хариулт">
+            <button onclick="handleRegister()">Бүртгүүлэх</button>
+            <p style="margin-top:10px; text-align:center"><a href="#" onclick="location.reload()">Буцах</a></p>
+        `;
+    }
+
+    function handleRegister() {
+        const u = document.getElementById('reg-user').value;
+        const p = document.getElementById('reg-pass').value;
+        const n = document.getElementById('reg-name').value;
+        const r = document.getElementById('reg-role').value;
+        const q = document.getElementById('reg-q').value;
+        const a = document.getElementById('reg-a').value;
+
+        if(!u || !p || !q || !a) {
+            Swal.fire('Алдаа', 'Бүх талбарыг бөглөнө үү', 'warning');
+            return;
+        }
+
+        const newUser = { 
+            id: 'U'+Date.now(), 
+            username: u, 
+            password: p, 
+            name: n, 
+            role: r, 
+            email: u+'@repair.mn',
+            security_q: q,
+            security_a: a
+        };
+        users.push(newUser);
+        localStorage.setItem('repair_users', JSON.stringify(users));
+        Swal.fire('Амжилттай', 'Одоо нэвтэрч орно уу', 'success').then(() => location.reload());
+    }
+
+    // Placeholder functions to avoid errors
+    function addToWork(id) { Swal.fire('Ажилд нэмэгдлээ', id + ' дугаартай ажил таны жагсаалтад орлоо', 'success'); }
+    function deleteUser(id) { users = users.filter(u => u.id !== id); localStorage.setItem('repair_users', JSON.stringify(users)); loadUserManagement(); }
+    function cancelReq(id) { Swal.fire('Цуцлагдлаа', 'Хүсэлт цуцлагдлаа', 'info'); }
+</script>
+
+</body>
+</html>
